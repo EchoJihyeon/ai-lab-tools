@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>잘게 썰어 보는 내 업무</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/variable/pretendardvariable.css" />
+<style>
+:root {
+  --bg-color: #fdfbf7;
+  --text-main: #5c3a21;
+  --text-sub: #8b5a2b;
+  --board-gradient: linear-gradient(145deg, #b87a4b 0%, #8c552a 100%);
+  --accent: #d48c46;
+  --paper-bg: #fffcf5;
+  --paper-border: #e6d5c1;
+  --select-blue: #3b7bd4;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  font-family: 'Pretendard Variable', Pretendard, sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 50px 20px; margin: 0; min-height: 100vh;
+}
+.header { text-align: center; margin-bottom: 36px; }
+.header h1 { margin: 0 0 14px 0; font-size: 30px; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; }
+.header .sub { font-size: 15px; color: var(--text-sub); margin: 0 0 20px 0; font-weight: 500; }
+
+.user-setup {
+  display: inline-flex; align-items: center; gap: 10px; background: white;
+  padding: 8px 25px; border-radius: 30px; border: 1px solid var(--paper-border);
+}
+.name-input {
+  border: none; border-bottom: 2px solid #e5e7eb; padding: 5px; font-size: 16px;
+  width: 80px; text-align: center; outline: none; font-weight: 700; color: var(--accent);
+  transition: border-color 0.2s; font-family: inherit;
+}
+.name-input:focus { border-bottom-color: var(--accent); }
+.name-label { font-size: 15px; font-weight: 500; color: var(--text-sub); }
+
+.board-container {
+  width: 95%; max-width: 1400px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+}
+.toolbar { display: flex; justify-content: space-between; align-items: center; min-height: 40px; }
+.toolbar-left { font-size: 13px; color: var(--text-sub); font-weight: 600; }
+.toolbar-right { display: flex; gap: 8px; }
+
+.btn-tool {
+  background: white; color: var(--text-sub); border: 1px solid var(--paper-border);
+  border-radius: 20px; padding: 8px 18px; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.03);
+  font-family: inherit;
+}
+.btn-tool:hover { background: var(--paper-bg); color: var(--text-main); border-color: var(--text-sub); transform: translateY(-2px); }
+.btn-tool:disabled { opacity: 0.4; cursor: default; transform: none; }
+.btn-merge { display: none; border-color: var(--select-blue); color: var(--select-blue); }
+.btn-merge:hover { background: #eef4fc; border-color: var(--select-blue); color: var(--select-blue); }
+.btn-undo { display: none; }
+
+.cutting-board {
+  background: var(--board-gradient);
+  box-shadow: inset 0 4px 10px rgba(255,255,255,0.2), inset 0 -10px 20px rgba(0,0,0,0.4), 0 20px 40px rgba(111, 68, 35, 0.3);
+  border-radius: 24px; padding: 60px 30px; width: 100%;
+  display: flex; gap: 6px; position: relative; border: 1px solid #73401d; overflow: hidden;
+}
+.baguette-container {
+  position: relative; flex: 1 1 0; display: flex; flex-direction: column;
+  align-items: center; padding-top: 35px; transition: all 0.3s ease; min-width: 46px;
+}
+.baguette {
+  width: 100%; height: 92px;
+  background: linear-gradient(to bottom, #d48c46 0%, #f0c284 10%, #fff7e6 25%, #fff7e6 75%, #d48c46 90%, #a05a2c 100%);
+  border-radius: 6px;
+  box-shadow: inset 0 4px 6px rgba(255,255,255,0.6), 0 10px 15px rgba(0,0,0,0.3);
+  display: flex; align-items: center; justify-content: center; position: relative;
+  cursor: pointer; transition: box-shadow 0.15s, transform 0.15s;
+}
+.baguette-container:first-child .baguette { border-top-left-radius: 40px; border-bottom-left-radius: 40px; }
+.baguette-container:last-child .baguette { border-top-right-radius: 40px; border-bottom-right-radius: 40px; }
+.baguette.selected { box-shadow: 0 0 0 4px var(--select-blue), inset 0 4px 6px rgba(255,255,255,0.6), 0 10px 15px rgba(0,0,0,0.3); transform: translateY(-3px); }
+
+.task-input {
+  width: 85%; background: rgba(255,255,255,0.92); border: 1px dashed #d48c46;
+  border-radius: 8px; padding: 8px 4px; font-size: 14px; font-weight: 700; color: var(--text-main);
+  text-align: center; outline: none; transition: all 0.2s; font-family: inherit;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+.task-input:focus { background: #ffffff; border-style: solid; box-shadow: 0 0 0 3px rgba(212, 140, 70, 0.2); white-space: normal; }
+
+.btn-slice {
+  position: absolute; top: -5px; background: white; color: var(--text-main); border: 1px solid var(--paper-border);
+  border-radius: 20px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+  opacity: 0; transform: translateY(10px); transition: all 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 10;
+  font-family: inherit; white-space: nowrap;
+}
+.baguette-container:hover .btn-slice { opacity: 1; transform: translateY(0); }
+.btn-slice:hover { background: var(--paper-bg); color: var(--accent); border-color: var(--accent); transform: scale(1.05); }
+
+.parent-label {
+  position: absolute; top: -25px; font-size: 11px; color: rgba(255,255,255,0.85);
+  font-weight: 700; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  width: 100%; text-align: center; padding: 0 4px;
+}
+
+/* 예쁜 커스텀 툴팁 */
+.tooltip {
+  position: fixed; background: rgba(92,58,33,0.97); color: #fff7e6; padding: 9px 14px;
+  border-radius: 10px; font-size: 13px; font-weight: 600; pointer-events: none; z-index: 200;
+  opacity: 0; transform: translateY(4px); transition: opacity 0.18s, transform 0.18s;
+  box-shadow: 0 8px 20px rgba(92,58,33,0.3); max-width: 260px; line-height: 1.4;
+}
+.tooltip::after {
+  content: ''; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
+  border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 6px solid rgba(92,58,33,0.97);
+}
+.tooltip.show { opacity: 1; transform: translateY(0); }
+
+.confirm-wrapper { margin-top: 36px; }
+.btn-global-confirm {
+  background: var(--board-gradient); color: #fffcf5; border: 1px solid #73401d;
+  border-radius: 12px; padding: 16px 45px; font-size: 18px; font-weight: 800; cursor: pointer;
+  box-shadow: inset 0 2px 5px rgba(255,255,255,0.2), inset 0 -5px 10px rgba(0,0,0,0.2), 0 10px 20px rgba(111, 68, 35, 0.3);
+  transition: all 0.15s; font-family: inherit;
+}
+.btn-global-confirm:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+.workflow-section {
+  display: none; margin-top: 50px; width: 95%; max-width: 1400px;
+  background: var(--paper-bg); border-radius: 16px; padding: 50px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.04); border: 2px dashed var(--paper-border);
+  position: relative;
+}
+.workflow-message { color: var(--text-main); font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 12px; line-height: 1.5; }
+.workflow-message span.highlight { color: var(--accent); font-weight: 800; background: #fff7e6; padding: 2px 8px; border-radius: 6px; }
+.workflow-sub { text-align: center; font-size: 14px; color: var(--text-sub); margin-bottom: 40px; }
+
+.node-pipeline { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: center; }
+.recipe-node {
+  background: white; border: 1px solid var(--paper-border); border-radius: 12px; width: 150px;
+  display: flex; flex-direction: column; box-shadow: 0 4px 8px rgba(0,0,0,0.03);
+}
+.recipe-node-header {
+  background: #faf6f0; color: var(--text-sub); padding: 8px 12px; font-size: 12px; font-weight: 800;
+  border-bottom: 1px solid var(--paper-border); border-radius: 12px 12px 0 0; text-align: left;
+}
+.recipe-node-body { padding: 15px; color: var(--text-main); font-size: 15px; font-weight: 700; text-align: center; word-break: keep-all; }
+.arrow-icon { color: var(--accent); font-size: 20px; font-weight: bold; }
+.node-caption { text-align:center; font-size: 13px; color: var(--text-sub); margin-top: 24px; font-weight: 600; }
+.node-caption b { color: var(--accent); }
+
+/* json 티키타카 가이드 */
+.ai-automation-section { margin-top: 56px; border-top: 2px dotted var(--paper-border); padding-top: 38px; }
+.ai-head { text-align: center; margin-bottom: 28px; }
+.ai-title { font-size: 22px; font-weight: 800; color: var(--text-main); margin-bottom: 10px; }
+.ai-desc { font-size: 15px; color: #7a6352; line-height: 1.6; }
+
+.guide-steps { display: flex; flex-direction: column; gap: 14px; max-width: 760px; margin: 0 auto 30px auto; }
+.guide-step {
+  display: flex; gap: 16px; background: white; border: 1px solid var(--paper-border);
+  border-radius: 12px; padding: 18px 20px; align-items: flex-start;
+}
+.guide-num {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: white;
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
+}
+.guide-body { font-size: 14.5px; color: var(--text-main); line-height: 1.55; }
+.guide-body b { color: var(--text-sub); }
+.guide-prompt {
+  margin-top: 8px; background: #faf6f0; border: 1px dashed var(--paper-border); border-radius: 8px;
+  padding: 10px 12px; font-size: 13px; color: #6b4a30; line-height: 1.5; white-space: pre-wrap; font-family: inherit;
+}
+.btn-row { text-align: center; }
+.btn-copy {
+  background: white; border: 2px solid var(--text-sub); color: var(--text-main);
+  padding: 14px 30px; border-radius: 30px; font-size: 16px; font-weight: 800; cursor: pointer;
+  transition: all 0.2s; font-family: inherit; display: inline-flex; align-items: center; gap: 8px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+.btn-copy:hover { background: var(--text-main); color: white; border-color: var(--text-main); transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+
+.toast {
+  position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+  background: rgba(92, 58, 33, 0.95); color: white; padding: 14px 28px; border-radius: 30px;
+  font-size: 15px; font-weight: 700; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 100;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>잘게 썰어 보는 내 업무</h1>
+  <p class="sub">큰 업무 한 덩어리를 더 못 쪼갤 때까지 썰어 보세요. 가장 작은 조각 하나하나가 자동화의 단위입니다.</p>
+  <div class="user-setup">
+    <input type="text" id="userName" class="name-input" placeholder="이름">
+    <span class="name-label">님의 세분화 실습</span>
+  </div>
+</div>
+
+<div class="board-container">
+  <div class="toolbar">
+    <div class="toolbar-left" id="hintText">빵을 클릭해 선택하고, 위의 썰기 버튼으로 절반씩 나눠 보세요</div>
+    <div class="toolbar-right">
+      <button class="btn-tool btn-merge" id="mergeBtn" onclick="mergeSelected()">🤝 선택한 조각 합치기</button>
+      <button class="btn-tool btn-undo" id="undoBtn" onclick="undoSlice()">↩️ 되돌리기</button>
+    </div>
+  </div>
+  <div class="cutting-board" id="board">
+    <div class="baguette-container">
+      <button class="btn-slice" onclick="sliceBaguette(this)">🔪 썰기</button>
+      <div class="baguette" onclick="toggleSelect(this)">
+        <input type="text" class="task-input root-task" placeholder="가장 큰 업무 입력" onclick="event.stopPropagation()">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-wrapper">
+  <button class="btn-global-confirm" onclick="generateWorkflow()">📝 완료! 레시피 보드 만들기</button>
+</div>
+
+<div class="workflow-section" id="workflowSection">
+  <div class="workflow-message" id="workflowMessage"></div>
+  <div class="workflow-sub" id="workflowSub"></div>
+  <div class="node-pipeline" id="nodePipeline"></div>
+  <div class="node-caption">더 못 쪼갠 이 조각 하나하나가 <b>자동화의 최소 단위, 곧 하나의 노드</b>가 됩니다</div>
+
+  <div class="ai-automation-section">
+    <div class="ai-head">
+      <div class="ai-title">👩‍🍳 이제 이 레시피를 워크플로우로 옮겨 볼까요?</div>
+      <div class="ai-desc">
+        직접 쪼갠 조각들을 복사해, Gemini와 대화하며 n8n에 넣을 수 있는 워크플로우(.json)로 발전시켜 봅니다.<br>
+        한 번에 받아쓰지 말고, 아래 순서대로 직접 질문을 던지며 다듬어 보세요.
+      </div>
+    </div>
+
+    <div class="guide-steps">
+      <div class="guide-step">
+        <div class="guide-num">1</div>
+        <div class="guide-body">
+          아래 버튼으로 <b>내가 쪼갠 조각들을 복사</b>합니다.
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-num">2</div>
+        <div class="guide-body">
+          Gemini에게 붙여넣고, <b>각 조각이 n8n에서 어떻게 구현되는지</b> 물어봅니다. 구현이 어려운 조각이 있다면 왜 그런지, 어떻게 바꾸면 되는지 짚어달라고 하세요.
+          <div class="guide-prompt">아래는 내가 자동화하려는 업무를 잘게 나눈 조각들이야.
+각 조각을 n8n 워크플로우의 노드로 만들려고 해.
+어떤 조각이 n8n 노드로 구현 가능한지, 구현이 어려운 건 왜인지,
+어떻게 바꾸면 되는지 먼저 알려줘. (아직 json은 만들지 마)</div>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-num">3</div>
+        <div class="guide-body">
+          구현 방향이 정리되면, 그때 <b>n8n에 import 가능한 .json으로 만들어 달라</b>고 요청합니다. 만들어진 json은 n8n에서 직접 import해 확인하세요.
+          <div class="guide-prompt">이제 위 내용을 n8n에서 바로 import할 수 있는 워크플로우 json으로 만들어줘.
+노드 타입과 연결(connections)이 정확해야 해.
+import해서 안 되는 부분이 있으면 어디를 고쳐야 하는지도 같이 알려줘.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-copy" onclick="copyWorkflow()">📋 내가 쪼갠 조각 복사하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastMessage">복사되었습니다</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+let originalMainTask = "";
+let globalTasksArray = [];
+let historyStack = [];
+
+function saveState() {
+  document.querySelectorAll('#board .task-input').forEach(input => { input.setAttribute('value', input.value); });
+  historyStack.push(document.getElementById('board').innerHTML);
+  document.getElementById('undoBtn').style.display = 'block';
+  refitAll();
+}
+function undoSlice() {
+  if (historyStack.length === 0) return;
+  document.getElementById('board').innerHTML = historyStack.pop();
+  if (historyStack.length === 0) document.getElementById('undoBtn').style.display = 'none';
+  clearSelection(); refitAll();
+}
+
+/* 썰기 */
+function sliceBaguette(btn) {
+  saveState();
+  const c = btn.closest('.baguette-container');
+  const taskInput = c.querySelector('.task-input');
+  const taskName = taskInput.value.trim() || "상위 업무";
+  if (taskInput.classList.contains('root-task') && !originalMainTask) {
+    originalMainTask = taskName === "상위 업무" ? "메인 업무" : taskName;
+  }
+  const mk = () => {
+    const d = document.createElement('div');
+    d.className = 'baguette-container';
+    d.innerHTML = `
+      <div class="parent-label">↑ ${escapeHtml(taskName)}</div>
+      <button class="btn-slice" onclick="sliceBaguette(this)">🔪 썰기</button>
+      <div class="baguette" onclick="toggleSelect(this)">
+        <input type="text" class="task-input" placeholder="세부 업무" onclick="event.stopPropagation()">
+      </div>`;
+    return d;
+  };
+  c.replaceWith(mk(), mk());
+  clearSelection(); refitAll();
+}
+
+/* 선택 / 합치기 */
+function toggleSelect(bag) {
+  bag.classList.toggle('selected');
+  updateMergeBtn();
+}
+function clearSelection() {
+  document.querySelectorAll('.baguette.selected').forEach(b => b.classList.remove('selected'));
+  updateMergeBtn();
+}
+function updateMergeBtn() {
+  const n = document.querySelectorAll('.baguette.selected').length;
+  const btn = document.getElementById('mergeBtn');
+  btn.style.display = n >= 2 ? 'block' : 'none';
+  document.getElementById('hintText').textContent = n >= 2
+    ? `${n}개 조각 선택됨 — 합치기 버튼으로 하나로 되돌릴 수 있어요`
+    : '빵을 클릭해 선택하고, 위의 썰기 버튼으로 절반씩 나눠 보세요';
+}
+function mergeSelected() {
+  const selected = Array.from(document.querySelectorAll('.baguette.selected'));
+  if (selected.length < 2) return;
+  saveState();
+  const containers = selected.map(b => b.closest('.baguette-container'));
+  // 문서 순서대로 정렬
+  containers.sort((a,b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+  const texts = containers.map(c => c.querySelector('.task-input').value.trim()).filter(Boolean);
+  const merged = mkContainer(texts.join(' + ') || '');
+  containers[0].replaceWith(merged);
+  containers.slice(1).forEach(c => c.remove());
+  clearSelection(); refitAll();
+}
+function mkContainer(value) {
+  const d = document.createElement('div');
+  d.className = 'baguette-container';
+  d.innerHTML = `
+    <button class="btn-slice" onclick="sliceBaguette(this)">🔪 썰기</button>
+    <div class="baguette" onclick="toggleSelect(this)">
+      <input type="text" class="task-input" placeholder="세부 업무" onclick="event.stopPropagation()">
+    </div>`;
+  d.querySelector('.task-input').value = value;
+  return d;
+}
+
+/* 글자 자동 축소 (줄바꿈 없이 폭에 맞게) */
+function refitOne(input) {
+  input.style.fontSize = '';
+  let size = 14;
+  input.style.fontSize = size + 'px';
+  // 넘치면 11px까지 줄임
+  while (input.scrollWidth > input.clientWidth && size > 11) {
+    size -= 0.5;
+    input.style.fontSize = size + 'px';
+  }
+}
+function refitAll() {
+  setTimeout(() => { document.querySelectorAll('#board .task-input').forEach(refitOne); }, 10);
+}
+
+/* 툴팁: 잘린 텍스트 전체 보여주기 */
+const tooltip = document.getElementById('tooltip');
+document.addEventListener('mouseover', e => {
+  const inp = e.target.closest('.task-input');
+  if (!inp || !inp.value.trim()) return;
+  if (inp.scrollWidth <= inp.clientWidth + 1) return; // 안 잘렸으면 표시 안 함
+  if (document.activeElement === inp) return;
+  tooltip.textContent = inp.value;
+  tooltip.classList.add('show');
+  const r = inp.getBoundingClientRect();
+  tooltip.style.left = (r.left + r.width/2 - tooltip.offsetWidth/2) + 'px';
+  tooltip.style.top = (r.top - tooltip.offsetHeight - 10) + 'px';
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.closest('.task-input')) tooltip.classList.remove('show');
+});
+document.addEventListener('input', e => { if (e.target.closest('.task-input')) refitOne(e.target); });
+document.addEventListener('blur', e => { if (e.target.closest && e.target.closest('.task-input')) refitOne(e.target); }, true);
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* 레시피 보드 */
+function generateWorkflow() {
+  const name = document.getElementById('userName').value.trim() || "수강생";
+  const firstInput = document.querySelector('.root-task');
+  if (firstInput && !originalMainTask) originalMainTask = firstInput.value.trim() || "메인 업무";
+
+  const inputs = document.querySelectorAll('#board .task-input');
+  globalTasksArray = Array.from(inputs).map(i => i.value.trim() || "이름 없는 세부 업무");
+
+  document.getElementById('workflowMessage').innerHTML =
+    `<span class="highlight">${escapeHtml(name)}</span>님의 <span class="highlight">[${escapeHtml(originalMainTask)}]</span> 업무는`;
+  document.getElementById('workflowSub').textContent =
+    `이렇게 ${globalTasksArray.length}개의 작은 조각으로 나뉘었어요`;
+
+  const p = document.getElementById('nodePipeline');
+  p.innerHTML = '';
+  globalTasksArray.forEach((task, i) => {
+    p.insertAdjacentHTML('beforeend',
+      `<div class="recipe-node"><div class="recipe-node-header">조각 ${i+1}</div><div class="recipe-node-body">${escapeHtml(task)}</div></div>`);
+    if (i < globalTasksArray.length - 1) p.insertAdjacentHTML('beforeend', `<div class="arrow-icon">➔</div>`);
+  });
+
+  const s = document.getElementById('workflowSection');
+  s.style.display = 'block';
+  s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toastMessage');
+  t.innerText = msg; t.style.opacity = '1';
+  setTimeout(() => { t.style.opacity = '0'; }, 3000);
+}
+function copyWorkflow() {
+  if (globalTasksArray.length === 0) return;
+  const list = globalTasksArray.map((t,i) => `${i+1}. ${t}`).join('\n');
+  const text = `[${originalMainTask}] 업무를 잘게 나눈 조각들\n${list}`;
+  navigator.clipboard.writeText(text).then(() => showToast("복사되었습니다. Gemini에 붙여넣어 보세요"));
+}
+</script>
+</body>
+</html>
